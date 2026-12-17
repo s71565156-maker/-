@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>구구단 테스트</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="site-header">
+      <div class="logo-mark" aria-hidden="true">×</div>
+      <span>구구단 학습게임</span>
+    </header>
+
+    <section class="screen active" id="start-screen">
+      <div class="hero">
+        <span class="eyebrow">MULTIPLICATION CHALLENGE</span>
+        <h1>구구단 테스트</h1>
+        <p class="subheading">원하는 단을 선택하고 실력을 확인해 보세요!</p>
+      </div>
+      <div class="panel start-panel">
+        <h2>몇 단에 도전할까요?</h2>
+        <p class="muted">테스트할 구구단을 하나 선택해 주세요.</p>
+        <div class="dan-grid" id="dan-grid" aria-label="구구단 선택">
+          <!-- 선택 버튼은 JavaScript로 생성됩니다. -->
+        </div>
+        <button class="primary-btn" id="start-btn" disabled>테스트 시작하기 <span>→</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="quiz-screen">
+      <div class="hero compact">
+        <span class="eyebrow">STEP 02 · QUIZ</span>
+        <h1><span id="quiz-dan-title">2단</span> 테스트</h1>
+        <p class="subheading">문제를 풀고 정답을 입력해 주세요.</p>
+      </div>
+      <div class="panel quiz-panel">
+        <div class="quiz-topline">
+          <span id="question-count">QUESTION 1 / 3</span>
+          <span class="progress-label" id="progress-label">0% 완료</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="question-area">
+          <p class="question-caption">다음 곱셈의 답은?</p>
+          <div class="question" id="question-text">2 × 3 = ?</div>
+          <form id="answer-form">
+            <label class="sr-only" for="answer-input">정답 입력</label>
+            <input id="answer-input" type="number" inputmode="numeric" placeholder="정답을 입력하세요" autocomplete="off" required>
+            <button class="primary-btn" type="submit">정답 확인 <span>→</span></button>
+          </form>
+          <p class="feedback" id="quiz-feedback" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="result-screen">
+      <div class="hero compact">
+        <span class="eyebrow">STEP 03 · RESULT</span>
+        <h1>테스트 결과</h1>
+        <p class="subheading">이번 테스트의 결과를 확인해 보세요.</p>
+      </div>
+      <div class="panel result-panel">
+        <div class="result-icon">✓</div>
+        <h2>수고했어요!</h2>
+        <p class="muted" id="result-summary">선택한 단의 테스트가 끝났습니다.</p>
+        <div class="score-grid">
+          <div class="score-card correct-card">
+            <span>정답</span><strong id="correct-count">0</strong><small>개</small>
+          </div>
+          <div class="score-card wrong-card">
+            <span>오답</span><strong id="wrong-count">0</strong><small>개</small>
+          </div>
+        </div>
+        <button class="primary-btn" id="review-btn">오답 확인하기 <span>→</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="review-screen">
+      <div class="hero compact">
+        <span class="eyebrow">STEP 04 · REVIEW</span>
+        <h1>오답 다시 풀기</h1>
+        <p class="subheading">틀린 문제를 확인하고 추가 문제에도 도전해 보세요.</p>
+      </div>
+      <div class="panel review-panel">
+        <h2>틀린 문제</h2>
+        <div id="wrong-list" class="wrong-list"></div>
+        <div class="extra-question">
+          <span class="extra-tag">BONUS QUESTION</span>
+          <h2>추가 문제</h2>
+          <p class="extra-prompt" id="extra-question-text">2 × 4 = ?</p>
+          <form id="extra-form">
+            <label class="sr-only" for="extra-input">추가 문제 정답 입력</label>
+            <input id="extra-input" type="number" inputmode="numeric" placeholder="정답을 입력하세요" required>
+            <button class="secondary-btn" type="submit">답 확인하기</button>
+          </form>
+          <p class="feedback" id="extra-feedback" aria-live="polite"></p>
+        </div>
+        <button class="outline-btn" id="restart-btn">처음으로 돌아가기</button>
+      </div>
+    </section>
+
+    <footer>구구단 테스트 <span>·</span> 즐겁게 배우는 곱셈 연습</footer>
+  </main>
+
+  <script>
+    const screens = document.querySelectorAll(".screen");
+    const danGrid = document.getElementById("dan-grid");
+    const startBtn = document.getElementById("start-btn");
+    let selectedDan = null;
+    let questions = [];
+    let currentQuestion = 0;
+    let correctAnswers = 0;
+    let wrongAnswers = [];
+    let extraAnswer = null;
+
+    function showScreen(id) {
+      screens.forEach(screen => screen.classList.toggle("active", screen.id === id));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // 2단부터 9단까지 선택 버튼 생성
+    for (let dan = 2; dan <= 9; dan++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dan-btn";
+      button.textContent = `${dan}단`;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => {
+        selectedDan = dan;
+        document.querySelectorAll(".dan-btn").forEach(item => {
+          item.classList.remove("selected");
+          item.setAttribute("aria-pressed", "false");
+        });
+        button.classList.add("selected");
+        button.setAttribute("aria-pressed", "true");
+        startBtn.disabled = false;
+      });
+      danGrid.appendChild(button);
+    }
+
+    function makeQuestion(dan) {
+      const multiplier = Math.floor(Math.random() * 9) + 1;
+      return { dan, multiplier, answer: dan * multiplier };
+    }
+
+    function startTest() {
+      questions = Array.from({ length: 3 }, () => makeQuestion(selectedDan));
+      currentQuestion = 0;
+      correctAnswers = 0;
+      wrongAnswers = [];
+      document.getElementById("quiz-dan-title").textContent = `${selectedDan}단`;
+      showScreen("quiz-screen");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const question = questions[currentQuestion];
+      document.getElementById("question-count").textContent = `QUESTION ${currentQuestion + 1} / 3`;
+      document.getElementById("progress-label").textContent = `${Math.round(currentQuestion / 3 * 100)}% 완료`;
+      document.getElementById("progress-fill").style.width = `${currentQuestion / 3 * 100}%`;
+      document.getElementById("question-text").textContent = `${question.dan} × ${question.multiplier} = ?`;
+      document.getElementById("answer-input").value = "";
+      document.getElementById("quiz-feedback").textContent = "";
+      document.getElementById("answer-input").focus();
+    }
+
+    startBtn.addEventListener("click", startTest);
+
+    document.getElementById("answer-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.getElementById("answer-input");
+      if (input.value.trim() === "") return;
+      const userAnswer = Number(input.value);
+      const question = questions[currentQuestion];
+      if (userAnswer === question.answer) {
+        correctAnswers++;
+        document.getElementById("quiz-feedback").textContent = "정답이에요! 잘했어요.";
+        document.getElementById("quiz-feedback").className = "feedback success";
+      } else {
+        wrongAnswers.push({ ...question, userAnswer });
+        document.getElementById("quiz-feedback").textContent = `아쉬워요. 정답은 ${question.answer}입니다.`;
+        document.getElementById("quiz-feedback").className = "feedback error";
+      }
+
+      const submitButton = event.target.querySelector("button");
+      submitButton.disabled = true;
+      setTimeout(() => {
+        submitButton.disabled = false;
+        currentQuestion++;
+        if (currentQuestion < questions.length) renderQuestion();
+        else showResult();
+      }, 850);
+    });
+
+    function showResult() {
+      document.getElementById("correct-count").textContent = correctAnswers;
+      document.getElementById("wrong-count").textContent = wrongAnswers.length;
+      document.getElementById("result-summary").textContent =
+        `${selectedDan}단 테스트 ${questions.length}문제를 모두 풀었습니다.`;
+      showScreen("result-screen");
+    }
+
+    document.getElementById("review-btn").addEventListener("click", () => {
+      const list = document.getElementById("wrong-list");
+      list.innerHTML = "";
+      if (wrongAnswers.length === 0) {
+        list.innerHTML = '<p class="all-correct">모든 문제를 맞혔어요! 틀린 문제가 없습니다.</p>';
+      } else {
+        wrongAnswers.forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = "wrong-item";
+          const question = document.createElement("span");
+          question.textContent = `${index + 1}. ${item.dan} × ${item.multiplier}`;
+          const user = document.createElement("span");
+          user.className = "wrong-user";
+          user.textContent = `내 답: ${item.userAnswer}`;
+          const answer = document.createElement("strong");
+          answer.textContent = `정답: ${item.answer}`;
+          row.append(question, user, answer);
+          list.appendChild(row);
+        });
+      }
+      extraAnswer = makeQuestion(selectedDan);
+      document.getElementById("extra-question-text").textContent =
+        `${extraAnswer.dan} × ${extraAnswer.multiplier} = ?`;
+      document.getElementById("extra-input").value = "";
+      document.getElementById("extra-feedback").textContent = "";
+      document.getElementById("extra-input").disabled = false;
+      document.querySelector("#extra-form button").disabled = false;
+      showScreen("review-screen");
+    });
+
+    document.getElementById("extra-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.getElementById("extra-input");
+      if (input.value.trim() === "") return;
+      const feedback = document.getElementById("extra-feedback");
+      if (Number(input.value) === extraAnswer.answer) {
+        feedback.textContent = "추가 문제도 정답이에요! 훌륭합니다.";
+        feedback.className = "feedback success";
+      } else {
+        feedback.textContent = `다시 확인해 보세요. 정답은 ${extraAnswer.answer}입니다.`;
+        feedback.className = "feedback error";
+      }
+      input.disabled = true;
+      event.target.querySelector("button").disabled = true;
+    });
+
+    document.getElementById("restart-btn").addEventListener("click", () => {
+      selectedDan = null;
+      startBtn.disabled = true;
+      document.querySelectorAll(".dan-btn").forEach(button => {
+        button.classList.remove("selected");
+        button.setAttribute("aria-pressed", "false");
+      });
+      showScreen("start-screen");
+    });
+  </script>
+</body>
+</html>
